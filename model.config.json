@@ -1,0 +1,11 @@
+{
+  "version": 8,
+  "support_japanese_rules": true,
+  "use_fixup": true,
+  "use_scoremean_as_lead": false,
+  "config": {
+    "block_kind": "resnet",
+    "activation": "relu",
+    "input_channels": 22
+  }
+}
