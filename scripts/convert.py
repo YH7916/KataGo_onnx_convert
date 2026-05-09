@@ -1,11 +1,15 @@
 from argparse import ArgumentParser
+import sys
+from pathlib import Path
 
 import numpy as np
 import torch
 import torch.onnx
 
-from model import KataGoInferenceModel
-from netparser import read_model
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from katago_onnx_convert.model import KataGoInferenceModel
+from katago_onnx_convert.netparser import read_model
 
 
 def main(args):

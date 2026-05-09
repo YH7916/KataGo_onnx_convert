@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 
-from operations import *
+from .operations import *
 
 
 class KataGPool(nn.Module):

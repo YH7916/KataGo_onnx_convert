@@ -1,4 +1,5 @@
 import json
+import gzip
 import struct
 
 import numpy as np
@@ -29,7 +30,31 @@ def read_header(lines, idx):
 
 
 def read_weights(lines, idx, shape):
-    assert lines[idx][0:5] == b"@BIN@"
+    if lines[idx][0:5] != b"@BIN@":
+        values = []
+        i_increment = 0
+        expected_count = int(np.prod(shape))
+
+        while len(values) < expected_count:
+            if idx + i_increment >= len(lines):
+                raise ValueError(f"Unexpected end of model file while reading weights with shape {shape}")
+
+            line_values = np.fromstring(
+                lines[idx + i_increment].decode(encoding="ascii", errors="strict"),
+                sep=" ",
+                dtype=np.float32,
+            )
+            values.extend(line_values.tolist())
+            if len(values) >= expected_count:
+                break
+            i_increment += 1
+
+        if len(values) != expected_count:
+            raise ValueError(f"Expected {expected_count} weights for shape {shape}, got {len(values)}")
+
+        weights = torch.tensor(np.array(values, dtype=np.float32).reshape(shape), dtype=torch.float)
+        return weights, i_increment
+
     buffer_size = struct.calcsize(f"<{np.prod(shape)}f")
 
     i_increment = 0
@@ -285,7 +310,8 @@ def read_model(model_path, json_config_path):
     assert model_config["use_scoremean_as_lead"] == False
 
     print(f"Model: {model_path}")
-    with open(model_path, "rb") as f:
+    open_fn = gzip.open if str(model_path).endswith(".gz") else open
+    with open_fn(model_path, "rb") as f:
         contents = f.read()
     lines = contents.split("\n".encode(encoding="ascii", errors="backslashreplace"))
     print(f"Model file loading completed.")

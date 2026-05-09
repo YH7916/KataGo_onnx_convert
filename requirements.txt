@@ -1,0 +1,6 @@
+torch
+numpy
+onnx
+onnxruntime
+onnxconverter-common
+onnxmltools

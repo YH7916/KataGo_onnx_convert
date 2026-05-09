@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+sym_shape_infer_temp.onnx
+*.data
+.pytest_cache/
+.mypy_cache/
+
+# Large local model artifacts. Keep the conversion tools in git, generate models locally.
+models/**/*.onnx
+models/*.onnx
+models/**/*.bin
+models/*.bin
+models/*.bin.*
+models/**/*.bin.gz
+models/*.bin.gz
+models/**/*.txt.gz
+models/*.txt.gz
+!models/model.config.json

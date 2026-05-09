@@ -1,8 +1,8 @@
 import torch
 import torch.nn as nn
 
-from modelbasis import *
-from operations import NormMask, act
+from .modelbasis import *
+from .operations import NormMask, act
 
 
 class KataGoInferenceModel(nn.Module):

@@ -1,18 +1,17 @@
 import torch
 import torch.nn as nn
 import sys
-import os
+from pathlib import Path
 
-# 确保能导入当前目录下的模块
-sys.path.append(os.getcwd())
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 try:
-    from netparser import read_model
-    import model  # 导入你原本的 model.py
+    from katago_onnx_convert.netparser import read_model
+    from katago_onnx_convert import model
 except ImportError as e:
     print("❌ 错误：找不到 model.py 或 netparser.py，请确保脚本在项目根目录下运行。")
     print(f"详细错误: {e}")
-    sys.exit(1)
+    raise
 
 # =========================================================
 # 🛠️ 核心修复：定义一个新的 forward 函数
@@ -51,9 +50,9 @@ def main():
     model.KataGoInferenceModel.forward = fixed_forward_method
     print("   -> 补丁注入完成！")
 
-    bin_path = "model.bin"
-    config_path = "model.config.json"
-    output_path = "kata_patched.onnx" # 生成的新文件名
+    bin_path = "models/model.bin"
+    config_path = "models/model.config.json"
+    output_path = "models/kata_patched.onnx" # 生成的新文件名
 
     print(f"2. 正在加载模型: {bin_path}...")
     if not os.path.exists(bin_path):

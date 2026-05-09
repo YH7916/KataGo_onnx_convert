@@ -1,46 +1,131 @@
-# KataGoONNX
-[KataGo](https://github.com/lightvector/KataGo) .bin network file to ONNX converter.
+# KataGo ONNX Convert
 
-For the time being, only the following configuration is supported (essentially all >b10 networks from the g170 run):
+KataGo model conversion and compression tools for [Cute-Go](https://github.com/YH7916/Cute-Go).
+
+用于 [Cute-Go](https://github.com/YH7916/Cute-Go) 的 KataGo 模型转换与压缩工具。
+
+## English
+
+### What It Does
+
+- Convert raw KataGo network files to dynamic ONNX.
+- Compress ONNX models to FP16 or INT8 dynamic PTQ.
+- Verify exported models with ONNX Runtime.
+
+### Install
+
+```powershell
+pip install -r requirements.txt
 ```
-{
-    "version": 8,
-    "support_japanese_rules": true,
-    "use_fixup": true,
-    "use_scoremean_as_lead": false
-}
+
+`convert_dynamic.py` also needs PyTorch. On my machine, conversion is run with the `d2l` conda Python that already has `torch`.
+
+### Convert Raw Model
+
+```powershell
+D:\Dev\Environment\Scoop\apps\miniconda3\current\envs\d2l\python.exe .\convert_dynamic.py `
+  --model .\models\raw\kata1-b6c96-s175395328-d26788732.txt.gz `
+  --model-config .\models\model.config.json `
+  --output .\models\raw\kata1-b6c96.dynamic.onnx
 ```
-Some details about the output ONNX file:
-* NCHW format (including input/output)
-* inputs:
+
+### Compress
+
+Generate both FP16 and INT8:
+
+```powershell
+python .\quantize.py `
+  --input .\models\raw\kata1-b6c96.dynamic.onnx `
+  --mode all `
+  --per-channel
 ```
-"input_binary": (-1, 22, y_size, x_size)
-"input_global": (-1, 19)
+
+### Verify
+
+```powershell
+python .\verify_onnx.py --model .\models\raw\kata1-b6c96.dynamic.onnx
+python .\verify_onnx.py --model .\models\raw\kata1-b6c96.dynamic.fp16.onnx
+python .\verify_onnx.py --model .\models\raw\kata1-b6c96.dynamic.int8.onnx
 ```
-* outputs:
+
+### Current Result
+
+| Model | Size | Compression | Load test |
+|---|---:|---:|---|
+| `b6 dynamic` | 3.95 MB | 100.00% | OK |
+| `b6 fp16` | 2.00 MB | 50.62% | OK |
+| `b6 int8` | 1.05 MB | 26.63% | OK |
+| `b10 dynamic` | 11.45 MB | 100.00% | OK |
+| `b10 fp16` | 5.76 MB | 50.27% | OK |
+| `b10 int8` | 2.95 MB | 25.77% | OK |
+| `b15 dynamic` | 37.92 MB | 100.00% | OK |
+| `b15 fp16` | 19.00 MB | 50.10% | OK |
+| `b15 int8` | 9.60 MB | 25.33% | OK |
+
+`b18` is not supported by the current parser because it uses a newer header format.
+
+See [docs/compression_report.md](docs/compression_report.md).
+
+## 中文
+
+### 这个工具做什么
+
+- 把 KataGo 原始网络文件转换成动态尺寸 ONNX。
+- 把 ONNX 模型压缩成 FP16 或 INT8 dynamic PTQ。
+- 用 ONNX Runtime 检查模型能否加载和推理。
+
+这些模型用于 [Cute-Go](https://github.com/YH7916/Cute-Go) 的端侧 AI 推理。
+
+### 安装依赖
+
+```powershell
+pip install -r requirements.txt
 ```
-"output_policy": (-1, y_size * x_size + 1)
-"output_value": (-1, 3)
-"output_miscvalue": (-1, 4)
-"output_ownership": (-1, 1, y_size, x_size)
+
+`convert_dynamic.py` 还需要 PyTorch。我的默认 Python 没装 PyTorch，所以转换时使用已有的 `d2l` conda 环境。
+
+### 从原始模型转换
+
+```powershell
+D:\Dev\Environment\Scoop\apps\miniconda3\current\envs\d2l\python.exe .\convert_dynamic.py `
+  --model .\models\raw\kata1-b6c96-s175395328-d26788732.txt.gz `
+  --model-config .\models\model.config.json `
+  --output .\models\raw\kata1-b6c96.dynamic.onnx
 ```
-* Opset 10
-## Requirements
-* [PyTorch](https://pytorch.org/)
-* [ONNXMLTools](https://github.com/onnx/onnxmltools) for FP16 quantization
-## Usage
-1. Download .zip file from https://d3dndmfyhecmj0.cloudfront.net/g170/neuralnets/index.html.
-2. Unzip this .zip file and .bin.gz file. You will need both `model.bin` and `model.config.json` file.
-3. Run convert.py:
+
+### 压缩模型
+
+同时生成 FP16 和 INT8：
+
+```powershell
+python .\quantize.py `
+  --input .\models\raw\kata1-b6c96.dynamic.onnx `
+  --mode all `
+  --per-channel
 ```
-python convert.py
-    --model BIN_FILE_PATH
-    --model-config CONFIG_JSON_FILE
-    --output TARGET_OUTPUT_PATH
+
+### 验证模型
+
+```powershell
+python .\verify_onnx.py --model .\models\raw\kata1-b6c96.dynamic.onnx
+python .\verify_onnx.py --model .\models\raw\kata1-b6c96.dynamic.fp16.onnx
+python .\verify_onnx.py --model .\models\raw\kata1-b6c96.dynamic.int8.onnx
 ```
-4. (Optional) Quantize to FP16 with quantize.py.
-```
-python quantize.py
-    --input ONNX_FILE_PATH
-    --output TARGET_OUTPUT_PATH
-```
+
+### 当前结果
+
+| 模型 | 大小 | 压缩比例 | 加载测试 |
+|---|---:|---:|---|
+| `b6 dynamic` | 3.95 MB | 100.00% | OK |
+| `b6 fp16` | 2.00 MB | 50.62% | OK |
+| `b6 int8` | 1.05 MB | 26.63% | OK |
+| `b10 dynamic` | 11.45 MB | 100.00% | OK |
+| `b10 fp16` | 5.76 MB | 50.27% | OK |
+| `b10 int8` | 2.95 MB | 25.77% | OK |
+| `b15 dynamic` | 37.92 MB | 100.00% | OK |
+| `b15 fp16` | 19.00 MB | 50.10% | OK |
+| `b15 int8` | 9.60 MB | 25.33% | OK |
+
+`b18` 使用新版 header，当前 parser 暂不支持。
+
+详情见 [docs/compression_report.md](docs/compression_report.md)。
